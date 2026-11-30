@@ -97,4 +97,17 @@ spec:
               requestRedirect:
                 scheme: https
                 statusCode: 301
-# No HTTP/3 here either: see the note in cloudrack/gateway.yaml (QUIC over Tailscale stalls large requests).
+# HTTP/3 (QUIC) on the HTTPS listener: adds 443/UDP on the Envoy Service and an Alt-Svc: h3 header.
+# Re-enabled 2026-11-30 to find why Immich h3 uploads stalled in October (see the note in cloudrack/gateway.yaml).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+    name: homerack-http3
+    namespace: default
+spec:
+    targetRefs:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          name: homerack-gateway
+          sectionName: https-wildcard
+    http3: {}
