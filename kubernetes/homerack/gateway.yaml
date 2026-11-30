@@ -133,5 +133,7 @@ spec:
           name: default/homerack-gateway/https-wildcard-quic
           operation:
             op: add
-            path: /udp_listener_config/quic_options/max_packet_length
-            value: 1200
+            # listener.v3.QuicProtocolOptions wraps core.v3.QuicProtocolOptions, which holds max_packet_length.
+            path: /udp_listener_config/quic_options/quic_protocol_options
+            value:
+                max_packet_length: 1200
