@@ -111,8 +111,6 @@ spec:
           name: homerack-gateway
           sectionName: https-wildcard
     http3: {}
-    tls:
-        alpnProtocols: [h2] # no http/1.1 on 443; h3 comes from http3 above
     headers:
         lateResponseHeaders:
             set:
