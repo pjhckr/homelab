@@ -15,6 +15,10 @@
 #   deployment:
 #     pod:
 #       nodeSelector: { kubernetes.io/hostname: cloudrack }
+#   config:
+#     envoyGateway:
+#       extensionApis:
+#         enableEnvoyPatchPolicy: true # EnvoyPatchPolicy: QUIC max_packet_length (Tailscale MTU, see homerack/gateway.yaml)
 #
 # TLS: the wildcard certificate issued by cert-manager (see cert-manager.yaml).
 # DNS: external-dns publishes each HTTPRoute hostname -> this Gateway's address (see external-dns.yaml).
@@ -66639,7 +66643,8 @@ data:
   envoy-gateway.yaml: |
     apiVersion: gateway.envoyproxy.io/v1alpha1
     kind: EnvoyGateway
-    extensionApis: {}
+    extensionApis:
+      enableEnvoyPatchPolicy: true
     gateway:
       controllerName: gateway.envoyproxy.io/gatewayclass-controller
     logging:
