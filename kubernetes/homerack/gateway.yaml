@@ -111,37 +111,3 @@ spec:
           name: homerack-gateway
           sectionName: https-wildcard
     http3: {}
----
-# Cap QUIC packets at 1200 bytes (the QUIC minimum). Apple Tailscale clients have a fixed 1280-byte MTU while the
-# nodes use TS_DEBUG_MTU=1350, so Envoy's larger handshake packets were silently dropped in the clients' tunnel and
-# most h3 connections over Tailscale never completed (LAN: 10/10, Tailscale: 0-3/10). Same fix as quic-go's
-# 1200-byte InitialPacketSize, see tailscale/tailscale#2633. Only touches the UDP (QUIC) listener; TCP h1/h2 is a
-# separate listener. Needs enableEnvoyPatchPolicy in the Envoy Gateway config (cloudrack/gateway.yaml).
-apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: EnvoyPatchPolicy
-metadata:
-    name: homerack-quic-packet-size
-    namespace: default
-spec:
-    targetRef:
-        group: gateway.networking.k8s.io
-        kind: Gateway
-        name: homerack-gateway
-    type: JSONPatch
-    jsonPatches:
-        - type: type.googleapis.com/envoy.config.listener.v3.Listener
-          name: default/homerack-gateway/https-wildcard-quic
-          operation:
-            op: add
-            # listener.v3.QuicProtocolOptions wraps core.v3.QuicProtocolOptions, which holds max_packet_length.
-            path: /udp_listener_config/quic_options/quic_protocol_options
-            value:
-                max_packet_length: 1200
-        # Experiment: Envoy's QUIC listener reads with UDP GRO (prefer_gro defaults to true). Datagrams arriving via
-        # tailscale0 never became connections (only udp.downstream_rx_datagram_dropped moved), LAN ones did.
-        - type: type.googleapis.com/envoy.config.listener.v3.Listener
-          name: default/homerack-gateway/https-wildcard-quic
-          operation:
-            op: add
-            path: /udp_listener_config/downstream_socket_config/prefer_gro
-            value: false
