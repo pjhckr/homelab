@@ -63,6 +63,12 @@ spec:
                       value: "false"
                     - name: TS_ACCEPT_DNS
                       value: "false"
+                    # Tailscale's Linux TUN merges consecutive UDP packets of a flow into one GRO super-packet. Bound for
+                    # the Envoy gateways via kube-proxy DNAT, a QUIC client's 2x1200-byte Initials reached Envoy as one
+                    # 2400-byte datagram, which it dropped (udp.downstream_rx_datagram_dropped): most HTTP/3 handshakes
+                    # over Tailscale failed (LAN 10/10, Tailscale 0-3/10). TCP GRO stays on.
+                    - name: TS_TUN_DISABLE_UDP_GRO
+                      value: "true"
                     - name: TS_DEBUG_MTU # home uplink path MTU is 1436; Tailscale adds 80
                       value: "1350"
                     - name: TS_TAILSCALED_EXTRA_ARGS # fixed port, open in both firewalls for direct connections
