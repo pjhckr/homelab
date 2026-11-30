@@ -98,7 +98,7 @@ spec:
                 scheme: https
                 statusCode: 301
 # HTTP/3 (QUIC) on the HTTPS listener: adds 443/UDP on the Envoy Service and an Alt-Svc: h3 header.
-# Re-enabled 2026-11-30 to find why Immich h3 uploads stalled in October (see the note in cloudrack/gateway.yaml).
+# Over the tailnet this relies on TS_TUN_DISABLE_UDP_GRO (see the note in cloudrack/gateway.yaml).
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:

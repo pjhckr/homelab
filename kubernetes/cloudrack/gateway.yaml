@@ -117,8 +117,9 @@ spec:
                 statusCode: 301
 ---
 # HTTP/3 (QUIC) on the HTTPS listener: adds 443/UDP on the Envoy Service and an Alt-Svc: h3 header. Needs the
-# Talos rule gateway-tailnet-http3 (443/udp from the tailnet). Disabled Oct 15 after Immich iPhone uploads failed
-# 72/72 over h3 (cause never found); re-enabled 2026-11-30 to re-test.
+# Talos rule gateway-tailnet-http3 (443/udp from the tailnet) and TS_TUN_DISABLE_UDP_GRO on Tailscale
+# (kubernetes/cloudrack/tailscale.yaml): with Tailscale's UDP GRO, QUIC handshakes over the tailnet mostly failed,
+# which is why Immich iPhone uploads failed 72/72 over h3 in October.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
