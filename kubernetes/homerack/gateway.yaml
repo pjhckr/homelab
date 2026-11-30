@@ -111,3 +111,8 @@ spec:
           name: homerack-gateway
           sectionName: https-wildcard
     http3: {}
+    connection:
+        # Envoy's QUIC listener otherwise uses the kernel's default UDP receive buffer (~208 KiB): upload bursts
+        # overflowed it (udp.downstream_rx_datagram_dropped) and h3 uploads stalled at ~380 KB. Capped by
+        # net.core.rmem_max (32 MiB, Talos SysctlConfig).
+        socketBufferLimit: 8Mi
