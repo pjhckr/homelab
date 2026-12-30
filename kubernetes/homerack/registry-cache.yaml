@@ -39,7 +39,7 @@ spec:
                 kubernetes.io/hostname: homerack
             containers:
                 - name: registry
-                  image: docker.io/library/registry:3.1.2
+                  image: docker.io/library/registry:3.1.5
                   env:
                     - name: REGISTRY_PROXY_REMOTEURL
                       value: https://registry.k8s.io

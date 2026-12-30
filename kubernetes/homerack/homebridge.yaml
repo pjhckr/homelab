@@ -77,6 +77,7 @@ spec:
             containers:
                 - name: homebridge
                   image: homebridge/homebridge:latest
+                  imagePullPolicy: Always
                   # No capabilities added: NET_RAW (needed by homebridge-wol to ping "Gaming PC" for its on/off
                   # status) is already in the container runtime's default set — tested live 2026-09-17.
                   env:

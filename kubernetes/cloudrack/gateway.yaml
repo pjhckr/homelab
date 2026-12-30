@@ -1,9 +1,9 @@
 # Envoy Gateway entry point on cloudrack's Tailscale IP (tailnet-only).
-# Controller: Envoy Gateway (chart gateway-helm v1.10.0) in kube-system, pinned to cloudrack, rendered to plain
+# Controller: Envoy Gateway (chart gateway-helm v1.10.1) in kube-system, pinned to cloudrack, rendered to plain
 # manifests below. It serves both Gateways; homerack's is defined in kubernetes/homerack/gateway.yaml.
 #
 # To change it: edit the values below, save them without the "#   " prefix to v.yaml, run
-#   helm template eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n kube-system --include-crds -f v.yaml
+#   helm template eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.1 -n kube-system --include-crds -f v.yaml
 # and replace everything after the "rendered by helm" line with the output, then delete the "helm.sh/hook"
 # annotations. The certgen Job (a Helm pre-install/pre-upgrade hook) creates the control plane's TLS secrets
 # and skips the ones that exist. It deletes itself 30s after finishing (ttlSecondsAfterFinished), so each
@@ -48468,7 +48468,7 @@ spec:
                             items:
                               format: cidr
                               type: string
-                            maxItems: 64
+                            maxItems: 512
                             type: array
                           name:
                             description: |-
@@ -66623,10 +66623,10 @@ metadata:
   name: envoy-gateway
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 
 ---
@@ -66637,10 +66637,10 @@ metadata:
   name: envoy-gateway-config
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 data:
   envoy-gateway.yaml: |
@@ -66656,7 +66656,7 @@ data:
       kubernetes:
         rateLimitDeployment:
           container:
-            image: docker.io/envoyproxy/ratelimit:5ae0682e
+            image: docker.io/envoyproxy/ratelimit:a7a61514
           patch:
             type: StrategicMerge
             value:
@@ -66667,7 +66667,7 @@ data:
                     - imagePullPolicy: IfNotPresent
                       name: envoy-ratelimit
         shutdownManager:
-          image: docker.io/envoyproxy/gateway:v1.10.0
+          image: docker.io/envoyproxy/gateway:v1.10.1
       type: Kubernetes
 
 ---
@@ -66678,10 +66678,10 @@ metadata:
   creationTimestamp: null
   name: eg-gateway-helm-envoy-gateway-role
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups:
@@ -66819,10 +66819,10 @@ kind: ClusterRoleBinding
 metadata:
   name: eg-gateway-helm-envoy-gateway-rolebinding
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -66842,10 +66842,10 @@ metadata:
   name: eg-gateway-helm-infra-manager
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups:
@@ -66917,10 +66917,10 @@ metadata:
   name: eg-gateway-helm-leader-election-role
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 rules:
 - apiGroups:
@@ -66963,10 +66963,10 @@ metadata:
   name: eg-gateway-helm-infra-manager
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -66985,10 +66985,10 @@ metadata:
   name: eg-gateway-helm-leader-election-rolebinding
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -67008,10 +67008,10 @@ metadata:
   namespace: kube-system
   labels:
     control-plane: envoy-gateway
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   type: ClusterIP
@@ -67045,10 +67045,10 @@ metadata:
   namespace: kube-system
   labels:
     control-plane: envoy-gateway
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
@@ -67096,7 +67096,7 @@ spec:
           value: eg-gateway-helm
         - name: KUBERNETES_CLUSTER_DOMAIN
           value: cluster.local
-        image: docker.io/envoyproxy/gateway:v1.10.0
+        image: docker.io/envoyproxy/gateway:v1.10.1
         imagePullPolicy: IfNotPresent
         startupProbe:
           failureThreshold: 30
@@ -67243,10 +67243,10 @@ metadata:
   name: eg-gateway-helm-certgen
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 
@@ -67257,10 +67257,10 @@ kind: ClusterRole
 metadata:
   name: 'eg-gateway-helm-certgen:kube-system'
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 rules:
@@ -67289,10 +67289,10 @@ kind: ClusterRoleBinding
 metadata:
   name: 'eg-gateway-helm-certgen:kube-system'
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 roleRef:
@@ -67312,10 +67312,10 @@ metadata:
   name: eg-gateway-helm-certgen
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 rules:
@@ -67336,10 +67336,10 @@ metadata:
   name: eg-gateway-helm-certgen
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 roleRef:
@@ -67359,10 +67359,10 @@ metadata:
   name: eg-gateway-helm-certgen
   namespace: kube-system
   labels:
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -67394,7 +67394,7 @@ spec:
               fieldPath: metadata.namespace
         - name: KUBERNETES_CLUSTER_DOMAIN
           value: cluster.local
-        image: docker.io/envoyproxy/gateway:v1.10.0
+        image: docker.io/envoyproxy/gateway:v1.10.1
         imagePullPolicy: IfNotPresent
         name: envoy-gateway-certgen
         securityContext:
@@ -67423,10 +67423,10 @@ metadata:
   annotations:
   labels:
     app.kubernetes.io/component: topology-injector
-    helm.sh/chart: gateway-helm-v1.10.0
+    helm.sh/chart: gateway-helm-v1.10.1
     app.kubernetes.io/name: gateway-helm
     app.kubernetes.io/instance: eg
-    app.kubernetes.io/version: "v1.10.0"
+    app.kubernetes.io/version: "v1.10.1"
     app.kubernetes.io/managed-by: Helm
 webhooks:
   - name: topology.webhook.gateway.envoyproxy.io
@@ -67450,3 +67450,4 @@ webhooks:
           operator: In
           values:
             - kube-system
+

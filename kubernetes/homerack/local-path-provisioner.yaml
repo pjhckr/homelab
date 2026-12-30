@@ -1,4 +1,4 @@
-# local-path-provisioner v0.0.37 (upstream deploy/local-path-storage.yaml) adapted for homerack:
+# local-path-provisioner v0.0.39 (upstream deploy/local-path-storage.yaml) adapted for homerack:
 # runs in kube-system, no default path, reclaimPolicy Retain, provisioner pinned to homerack. kube-system enforces no PodSecurity level, so the privileged busybox helper pods it
 # launches for each volume are allowed.
 # One path per StorageClass (storageClassConfigs), both btrfs Talos UserVolumeConfigs:
@@ -96,7 +96,7 @@ spec:
       serviceAccountName: local-path-provisioner-service-account
       containers:
         - name: local-path-provisioner
-          image: docker.io/rancher/local-path-provisioner:v0.0.37
+          image: docker.io/rancher/local-path-provisioner:v0.0.39
           imagePullPolicy: IfNotPresent
           command:
             - local-path-provisioner
@@ -217,5 +217,5 @@ data:
           effect: NoSchedule
       containers:
       - name: helper-pod
-        image: docker.io/library/busybox:1.37
+        image: docker.io/library/busybox:1.38
         imagePullPolicy: IfNotPresent

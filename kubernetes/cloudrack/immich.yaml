@@ -43,7 +43,7 @@ spec:
                   restartPolicy: Always
                   # Immich's build: Postgres + VectorChord (>=0.3 <2.0) + pgvector, vchord preloaded. Immich supports
                   # Postgres >=14 <20. Upgrade VectorChord with the image; Immich (superuser) updates the extension.
-                  image: ghcr.io/immich-app/postgres:17-vectorchord1.1.1-pgvector0.8.5
+                  image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
                   args: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "listen_addresses=127.0.0.1"]
                   env:
                     - name: POSTGRES_USER
@@ -79,7 +79,7 @@ spec:
             containers:
                 - name: server
                   # Floating stable tag: upgrades on any restart, without a manual DB dump first (last manual one:
-                  # manual-pre-upgrade-20261015T083655-v3.3.1.sql.gz in the library's backups/). Keep the ML image on the same tag.
+                  # manual-pre-pg19-upgrade-20261230.sql.gz in the library's backups/). Keep the ML image on the same tag.
                   image: ghcr.io/immich-app/immich-server:release
                   imagePullPolicy: Always # only :latest defaults to Always; otherwise the cached image never updates
                   env:
@@ -89,7 +89,7 @@ spec:
                       value: valkey.default.svc.cluster.local
                     - name: REDIS_PORT
                       value: "6379"
-                    - name: IMMICH_MACHINE_LEARNING_URL # on homerack's iGPU (homerack/immich-machine-learning.yaml)
+                    - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS # on homerack's iGPU (homerack/immich-machine-learning.yaml)
                       value: http://immich-machine-learning.default.svc.cluster.local:3003
                     # Asset paths stored in the DB are under /usr/src/app/upload.
                     - name: IMMICH_MEDIA_LOCATION
