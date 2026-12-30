@@ -1,0 +1,177 @@
+# Standalone Google Chrome (LinuxServer Selkies desktop streaming) on homerack.
+# Watch or take over the real browser live at https://chrome.${DOMAIN} (tailnet/LAN only).
+# AI agent harnesses connect to the same persistent profile over CDP on port 9222 (use an IP, not the DNS
+# name — Chrome rejects non-IP/non-localhost Host headers with HTTP 500):
+#   - In-cluster: http://<chrome-svc-cluster-ip>:9222
+#   - Tailnet:    http://${HOMERACK_TS_IP}:9222
+# The chrome container uses the "privileged" RuntimeClass (defined in homebridge.yaml) to open /dev/dri
+# for Intel iGPU hardware WebGL and video encoding.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: chrome-data
+    namespace: default
+spec:
+    accessModes:
+        - ReadWriteOnce
+    storageClassName: local-path-ssd
+    resources:
+        requests:
+            storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: chrome
+    namespace: default
+spec:
+    replicas: 1
+    strategy:
+        type: Recreate # single RWO volume; one Chrome per profile
+    selector:
+        matchLabels:
+            app: chrome
+    template:
+        metadata:
+            labels:
+                app: chrome
+        spec:
+            # Stable hostname + init cleanup prevent Chrome's "profile in use on another computer" lock after restarts/power loss.
+            hostname: chrome
+            nodeSelector:
+                kubernetes.io/hostname: homerack
+            # /dev/dri needs a privileged container, which baseline PodSecurity blocks; this class is exempt
+            runtimeClassName: privileged
+            initContainers:
+                - name: clear-profile-lock
+                  image: busybox:1.38
+                  command: ["sh", "-c", "rm -f /config/chrome-profile/SingletonLock /config/chrome-profile/SingletonSocket /config/chrome-profile/SingletonCookie"]
+                  volumeMounts:
+                    - name: data
+                      mountPath: /config
+            containers:
+                - name: chrome
+                  image: lscr.io/linuxserver/chrome:latest
+                  imagePullPolicy: Always
+                  securityContext:
+                    privileged: true # GPU device access only
+                  env:
+                    - name: PUID
+                      value: "1000"
+                    - name: PGID
+                      value: "1000"
+                    - name: TZ
+                      value: Asia/Kolkata
+                    - name: TITLE
+                      value: Chrome
+                    - name: DRINODE
+                      value: /dev/dri/renderD128
+                    # Chrome refuses remote debugging on its default profile dir, hence /config/chrome-profile.
+                    - name: CHROME_CLI
+                      value: "--user-data-dir=/config/chrome-profile --remote-debugging-port=9222 --ignore-gpu-blocklist --disable-dev-shm-usage"
+                  ports:
+                    - containerPort: 3000
+                      name: http
+                  startupProbe:
+                    httpGet:
+                        path: /
+                        port: 3000
+                    periodSeconds: 10
+                    failureThreshold: 30
+                  readinessProbe:
+                    httpGet:
+                        path: /
+                        port: 3000
+                    periodSeconds: 10
+                  resources:
+                    requests:
+                        cpu: 200m
+                        memory: 1Gi
+                    limits:
+                        memory: 4Gi
+                  volumeMounts:
+                    - name: data
+                      mountPath: /config
+                    - name: dri
+                      mountPath: /dev/dri
+                    - name: dshm
+                      mountPath: /dev/shm
+                # Chrome binds CDP to 127.0.0.1:9222; proxy from port 9223 to avoid colliding in the shared pod netns.
+                - name: cdp-proxy
+                  image: alpine/socat:latest
+                  imagePullPolicy: Always
+                  args:
+                    - TCP-LISTEN:9223,fork,reuseaddr
+                    - TCP:127.0.0.1:9222
+                  ports:
+                    - containerPort: 9223
+                      name: cdp
+                  resources:
+                    requests:
+                        cpu: 5m
+                        memory: 16Mi
+                    limits:
+                        memory: 64Mi
+            volumes:
+                - name: data
+                  persistentVolumeClaim:
+                    claimName: chrome-data
+                - name: dri
+                  hostPath:
+                    path: /dev/dri
+                    type: Directory
+                - name: dshm # Chrome needs more than the default 64Mi /dev/shm
+                  emptyDir:
+                    medium: Memory
+                    sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: chrome
+    namespace: default
+spec:
+    ports:
+        - port: 3000
+          targetPort: 3000
+          name: http
+        - port: 9222
+          targetPort: cdp
+          name: cdp
+    selector:
+        app: chrome
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: chrome-cdp
+    namespace: default
+spec:
+    externalIPs:
+        - ${HOMERACK_TS_IP}
+    ports:
+        - port: 9222
+          targetPort: cdp
+          name: cdp
+    selector:
+        app: chrome
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+    name: chrome
+    namespace: default
+spec:
+    parentRefs:
+        - name: homerack-gateway
+          namespace: default
+          sectionName: https-wildcard
+    hostnames:
+        - chrome.${DOMAIN}
+    rules:
+        - backendRefs:
+            - name: chrome
+              port: 3000
+          # Selkies WebRTC/WebSocket session stays open continuously
+          timeouts:
+            request: 0s

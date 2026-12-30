@@ -42,11 +42,6 @@ machine:
     nodeLabels:
         jainrack.io/tailscale: pod # runs kubernetes/cloudrack/tailscale.yaml (Tailscale moved off the Talos extension)
         node.kubernetes.io/exclude-from-external-load-balancers: ""
-    # Talos service logs (machined, kubelet, etcd, containerd, apid) -> Vector on this node (kubernetes/cloudrack/vector.yaml).
-    logging:
-        destinations:
-            - endpoint: tcp://127.0.0.1:6050/
-              format: json_lines
 cluster:
     id: ENC[AES256_GCM,data:WvL56pO+Awt38wJ+FIZfVnnyNg7ujHgcO1gbi9/ZHsLithQP1U8RDRNbhV0=,iv:vhqR0MDFVwFQ169uTe8TNJG9CYldODy5PV5YSwAtv80=,tag:B3B9jEZPPXdyIAeor1r2hA==,type:str] #encrypt
     secret: ENC[AES256_GCM,data:xRjzNhqoaHDPMKsM8ohabE2q4LiNpAvTZ+860QpRM8LeIrW2mPBEeSJVnRg=,iv:2I3MeQEUzI4htSLt7xrO6UJZ6GqRJXTg6Mdf3AVsr38=,tag:0YJNbtWOg7uDEZybCriAgQ==,type:str] #encrypt
@@ -94,16 +89,10 @@ cluster:
                 - level: Metadata
     controllerManager:
         image: registry.k8s.io/kube-controller-manager:v1.38.0
-        extraArgs:
-            bind-address: 0.0.0.0 # metrics on :10257 for Prometheus (firewall: monitoring-from-pods)
     proxy:
         image: registry.k8s.io/kube-proxy:v1.38.0
-        extraArgs:
-            metrics-bind-address: 0.0.0.0:10249 # metrics for Prometheus (firewall: monitoring-from-pods); sync with talosctl upgrade-k8s
     scheduler:
         image: registry.k8s.io/kube-scheduler:v1.38.0
-        extraArgs:
-            bind-address: 0.0.0.0 # metrics on :10259 for Prometheus (firewall: monitoring-from-pods)
     discovery:
         enabled: true
         registries:
@@ -114,8 +103,6 @@ cluster:
         ca:
             crt: ENC[AES256_GCM,data:8W/ZEZ5j9GkJSxSc7xfrwvYSIQRjROP1fHObaLvSLpEQ+kE57inBx7uM8UE9reBbvZQVxjQkuJJSyDWKlkq2CHtlgrRz4MibZkBBIi0r2yNzpVDpw6XInMX9YJ8ogqCkE06r7zFBNsEQ5Dsj2oDLgYg8PvBR6CXXvpw3oIfPz5nLIT8x9ABHqOBo6/Ijmbbq78AeeebyYB3U65OoZXaspZx6OooiBjKrbvC9VB+qpscW/jYNRDdMhMsEiPcNJeIe5bQhNxMRdobc53kv7SShDCoQ5k1a9IJoXAMpIfkp+9kO8NB/941IdvEj+qNE+11xqZH2tE4POp1gO43dSRZiP5oZ3qluIR3SwsSuePNUD64mg7RuR7WODDv+aBDPlKYhU2slhyY2OeEx3EEqnKDSFABaFy4POd53jPmxrnz5tyxqcDQ4gQkuCKWIlh4aVeZaA1/ch2b8dUBf2Z1KEfE4H9Y30fY4IdKW+yGEm2xw+jbmWutXo9vmSUjI1rc7YoTU1PCODHI7TvnMzky8j7GkchGJ7SIa+Nb85uO7RZ6gynC3eCPKYtTR1d9EPgdhEcZSLp+PjArj6ST9W4KBLyNn4mKs0pa2tUTFGHzfYi1Q2VYNCLZ7OsjCMyi3mGsrWKD/oFKOOdde6hpFjKZi3VcPGdq8DYj2urWY1BaCCc4SEkWyVanrEhOvjOag9FKcrIqLuBz6uJ0nRmbXg4tSPfkAmpcskVKf6sExIMigudWvHuT0UDtP2hDU+8a238fZJ2w464v/JAxm9+9u9uP/SujXKo9FjKILz3MxBFxBQiCI198Afv5qxWPhTKm2MCS3U1oE9uzA/KBMj5wlKQuGLCJu39RZLRNIxS8DoeMV/6e8EP1dEC1nyuNWfYOxuVDIsCYJ98TkHFrlAweqNSqs21Zk+CatPfixmxg6pDck4OSn7epa+vrKNwDkosW6p1Qqlii4qj6PUTaCUCdW6n9QhhLCb7ovp4/HDmel8I/Xs25niTpk1meSwfd4tErbYASEMT02j3fbbQ==,iv:Zjhg2xlQJVcqEXLCx39yiCkKG8D1Q2EVyUKj3MC2mmc=,tag:VQRxEeQ9K4wfKBPlPFQ+ag==,type:str] #encrypt
             key: ENC[AES256_GCM,data:wElGG+387qVURruDzzUx4EQwjU2ejRLOqnigZN+2Fr4FeC32cVjiGzr6x6FDcuioLe0po9ajXqv9EENjm31OJ5jwxHa7EV/HicfzUFyZFeETOtH4Xe9IrTwFzrVrAWys+foyyNM5MkX48hV9N0NwPfUO/x43hEuvK+By43zMg6Rw+iZ98y1JYKE5U2a8WmdJLzmXlJ/HGTnz9bBjf9sL4UGNB9w3iGOZQxumtnOCNg2WV3t5fF3FLBxRFHKsB/hKNat+mDeYin/XJ9pSlhZJmc4CPFQaBc2y0YUDnHKJGTDd97PNETCydwnbI0rP8DRLu1DuT+fTSxOv2wg2FS5rfiLndDUt8YSNcJQTHITzSV1PDH4wuONwfUU8Gk9BbY5ECV/ey0Qwwwi6PYGP57VVpw==,iv:DRZ7xtg8GfPOLMrohKoYGmS2y8RZmub9G4BMg7vWNYY=,tag:iVQgOfa9cT8wuEwVPyhjbw==,type:str] #encrypt
-        extraArgs:
-            listen-metrics-urls: http://0.0.0.0:2381 # plain-HTTP metrics for Prometheus (firewall: monitoring-from-pods)
     allowSchedulingOnControlPlanes: true
 sops:
     age:
@@ -129,8 +116,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -169,8 +156,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -194,8 +181,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -214,8 +201,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -235,8 +222,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -257,8 +244,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -288,8 +275,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -313,8 +300,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -335,8 +322,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # Ingress firewall (Talos nftables table "inet talos"): block everything inbound by default.
@@ -356,8 +343,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # Talos API (talosctl) from anywhere.
@@ -383,8 +370,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # trustd (node certificate issuing) from anywhere.
@@ -410,8 +397,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # Tailscale (kubernetes/cloudrack/tailscale.yaml, --port=41641) from anywhere, for direct (non-relayed) connections.
@@ -437,8 +424,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # KubeSpan (WireGuard) from anywhere: homerack's public address is a dynamic home IP behind NAT.
@@ -464,8 +451,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # Kubernetes API from anywhere (kubectl uses the control-plane endpoint; homerack joins via it too).
@@ -491,8 +478,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # Flannel VXLAN (IPv4 + IPv6 overlays) from homerack's node addresses, arriving through KubeSpan.
@@ -518,8 +505,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # cloudrack-gateway (Envoy on cloudrack's Tailscale IP) HTTP/HTTPS only from the tailnet.
@@ -546,8 +533,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -572,8 +559,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 # /var/mnt/local-path-provisioner: a plain directory on EPHEMERAL (the whole disk), writable for kubelet, used
@@ -594,8 +581,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -622,61 +609,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
-    version: 3.13.3
----
-# Kernel logs -> Vector on this node (kubernetes/cloudrack/vector.yaml).
-apiVersion: v1alpha1
-kind: KmsgLogConfig
-name: vector
-url: tcp://127.0.0.1:6051/
-sops:
-    age:
-        - enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuZHIxYVlFMk5FaTZ2dW5B
-            T1h0QVB0ZlZDR2lNSjhlNSt3cWpGUWdaWkhZClJkREFLS3dSNTczUnZpeGFJTVBu
-            OFQ1aVJaM0l2MjJpR1I1bXNUUFBBQ1kKLS0tIFAxOVh0dkdERkZFM1dkQXdGYXNW
-            SlZtSjgwbllqaks0R3FhRWh6SzI3TmsKUPWGotUAaWPiTFAzPc2m7P3sG4TlBEoz
-            TVT7fG4FvB+kcJv54qVcITQZ3045JWRSYOQK9w05Rh6GHajlxHfb5g==
-            -----END AGE ENCRYPTED FILE-----
-          recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
-    encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
-    version: 3.13.3
----
-# Prometheus (on homerack, arriving through KubeSpan from homerack's node IP) scraping etcd, node-exporter,
-# controller-manager, scheduler and kube-proxy metrics.
-apiVersion: v1alpha1
-kind: NetworkRuleConfig
-name: monitoring-from-pods
-portSelector:
-    ports:
-        - 2381 # etcd metrics
-        - 9100 # node-exporter
-        - 10257 # kube-controller-manager
-        - 10259 # kube-scheduler
-        - 10249 # kube-proxy (both nodes; homerack has no firewall)
-    protocol: tcp
-ingress:
-    - subnet: 10.244.0.0/16
-    - subnet: fd00:10:244::/56
-    - subnet: 192.168.10.100/32 # homerack's node IP (via KubeSpan)
-    - subnet: fd3b:8804:1dd0:0:2e0:4cff:fe3a:573d/128
-sops:
-    age:
-        - enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuZHIxYVlFMk5FaTZ2dW5B
-            T1h0QVB0ZlZDR2lNSjhlNSt3cWpGUWdaWkhZClJkREFLS3dSNTczUnZpeGFJTVBu
-            OFQ1aVJaM0l2MjJpR1I1bXNUUFBBQ1kKLS0tIFAxOVh0dkdERkZFM1dkQXdGYXNW
-            SlZtSjgwbllqaks0R3FhRWh6SzI3TmsKUPWGotUAaWPiTFAzPc2m7P3sG4TlBEoz
-            TVT7fG4FvB+kcJv54qVcITQZ3045JWRSYOQK9w05Rh6GHajlxHfb5g==
-            -----END AGE ENCRYPTED FILE-----
-          recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
-    encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:AYXEWknlgJAipylbx8pG6MLH6YCuGhosVbfGxRa+lCIWUB6P6WdYof4hupWuf32oUPz+oHwg/gkZ2KsqxYR64le+ndEA3Rwf8APy9vkG8Aa11i/Ez4yNgeTUYf9Zwv6TkqzR5U1cAgIgpfTSuS0GnmvGr/EfUS7NKBy5vH4XC5k=,iv:ZV7zux777K7Drwt1tq6h7H2Ioin6uuJlaY9IjqescUU=,tag:5ol0ImDFAugsbWM9Dj278g==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:KA0xVvmeHQbLWx+bMJ9DvQVko3YKlL4MecQ3iQZxiTYsgoene0aXzVI2qmDvxfxF9ty86SM+6GNWnyfYJCnsHBHfRW0VUksqz9EkHgNB+w4Z/0byP8B6KsPSVrEVGX+/yz7J6q864+KiPbu2B+Lkd0qxMVhS0QvnYMBkSNp7+zI=,iv:B1cdDYCKusP04f/Ci3Q+Tx79CjLNpIbIT8JucCy70L0=,tag:l+b+NCTMw1k2NXYCS6GZrg==,type:str]
     version: 3.13.3

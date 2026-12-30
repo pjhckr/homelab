@@ -20,6 +20,9 @@ machine:
                 - fd3b:8804:1dd0:0:2e0:4cff:fe3a:573d/128
         defaultRuntimeSeccompProfileEnabled: true
         disableManifestsDirectory: true
+        extraConfig:
+            imageGCHighThresholdPercent: 70
+            imageGCLowThresholdPercent: 55
     install:
         disk: /dev/mmcblk0
         image: factory.talos.dev/metal-installer/cc01d0c465205350930c691d11ba571adad0684ccd6788e298e577a7354ca05c:v1.15.0
@@ -36,11 +39,6 @@ machine:
         hostDNS:
             enabled: true
             forwardKubeDNSToHost: true
-    # Talos service logs (machined, kubelet, etcd, containerd, apid) -> Vector on this node (kubernetes/cloudrack/vector.yaml).
-    logging:
-        destinations:
-            - endpoint: tcp://127.0.0.1:6050/
-              format: json_lines
 cluster:
     id: ENC[AES256_GCM,data:eJLBBRJBBHB+oDr+pWZNzgYbBxioymmjoU0AwTb4K1LYG7anCLFLKvRxRbY=,iv:ambYxbgLy0OlRI5Z34BIRXAUJHa1A0Q33zBoXIQJJqU=,tag:6T9NEem43qRMZXhWAamN9A==,type:str] #encrypt
     secret: ENC[AES256_GCM,data:1+GXjgpodn25WfqW3eDU0/B4w9acMxpmXmCIP0fBbmTOZOQEpWjLjA7sG4s=,iv:63AH98J/1qbIIeJPqFIfQaWdfNtoGNIEYf3BeK4Y05Q=,tag:BJZTewuwdr925lckOke4cw==,type:str] #encrypt
@@ -77,8 +75,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -97,8 +95,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -137,8 +135,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -158,8 +156,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -180,8 +178,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 # TCP tuning: BBR + fq, keep cwnd on idle, limit unsent backlog, MTU probing (tunnels), larger buffers for high-BDP paths.
@@ -211,8 +209,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -232,8 +230,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -258,8 +256,8 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
 ---
 apiVersion: v1alpha1
@@ -284,27 +282,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
     encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
-    version: 3.13.3
----
-# Kernel logs -> Vector on this node (kubernetes/cloudrack/vector.yaml).
-apiVersion: v1alpha1
-kind: KmsgLogConfig
-name: vector
-url: tcp://127.0.0.1:6051/
-sops:
-    age:
-        - enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAzSzkyenJ4TXQ1dWtzcHN2
-            bHpZa1RUa0l6TnB2RlpDeStBQ1o0OVM2VEVnCkgxWllWRFI4WnNYdGV4NDlQWmFm
-            amJLSDRlc1hYcm4wVHVXTTdmcCtEcUEKLS0tIGJaVXZyT1dGS1BIZFAvc1k2N2pT
-            UW1jOW5CVFJCZVM0MXNvaXJZaUQ3RTgKFleg4G29pzUlj1RdQ4rri5cI+0Mn7iuP
-            JLzUY/AVU0nWc6TZ0SZE+ZCH0zmEjuasjtwXLExDTRaWNBbvDwZF1w==
-            -----END AGE ENCRYPTED FILE-----
-          recipient: age180pastcqgvvq49uwq086qsdg7ez2ujp7uqs7my9dpptu8p2n7vrskf9frh
-    encrypted_comment_regex: encrypt
-    lastmodified: "2026-12-30T07:24:44Z"
-    mac: ENC[AES256_GCM,data:SIq62QnFf7hgipYTr0eFbYoVbsrnYUjs5B5kBcvfQIGdzc3cvQqrC38LTEAdOSRh3aT3H2uRryVScfG1vW9dyrZlwAEfAzCEDyqi6oV6IXlbVBMh4SJXNCgv14P2oA2JTONheqdrQ2p/QDp9EP7ZI3PZfbApQWDGgiiEhEHyg0Q=,iv:w4Nljmm1t7GhgkZ6GW8htMiu7h5tbtVgv0N/72ArXHE=,tag:N7v0gswXm4UciXVMN6m5zQ==,type:str]
+    lastmodified: "2026-12-30T08:03:48Z"
+    mac: ENC[AES256_GCM,data:m9S0iXr+pMgIhFy0M3rbQ9P82/2KR9ZnZoRNJ6f/1nl3Cu73FnF9lEkoxZMADo5vsWquhslxrIocYJ4o06AZQbPgxo0/E/BRr9UIAoOsX+jIyeTey7NyvPTm3Hu5dqtK3aA9Hq7AEUu2wED6+vIEAbxEVb7iXQKxQP6Tcp4AYeA=,iv:jQ0iDCTK0vdJdlRyWA+nvBveBWfDJ231setHRl6UGVw=,tag:Xs4dJWeGtRrypFp9/tcs0w==,type:str]
     version: 3.13.3
