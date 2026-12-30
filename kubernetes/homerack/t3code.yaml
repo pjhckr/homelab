@@ -1,0 +1,155 @@
+# T3 Code headless control-plane server (`t3 serve`) on homerack.
+# Reachable over Tailscale/LAN at https://t3.${DOMAIN} via homerack-gateway.
+# All runtimes (t3, provider CLIs such as agy/copilot/claude/codex), auths, repos, and worktrees live on
+# the 50Gi local-path-ssd PVC under /data so homerack's 18 GB eMMC stays clean.
+# Runs as UID/GID 1000 (`node`), never root, and locks telemetry off via environment variables.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: t3code-data
+    namespace: default
+spec:
+    accessModes:
+        - ReadWriteOnce
+    storageClassName: local-path-ssd
+    resources:
+        requests:
+            storage: 50Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: t3code
+    namespace: default
+spec:
+    replicas: 1
+    strategy:
+        type: Recreate # single RWO volume for t3 database, auths, and git worktrees
+    selector:
+        matchLabels:
+            app: t3code
+    template:
+        metadata:
+            labels:
+                app: t3code
+        spec:
+            # Prevent K8s from injecting T3CODE_PORT=tcp://<cluster-ip>:3773 (from Service/t3code).
+            enableServiceLinks: false
+            nodeSelector:
+                kubernetes.io/hostname: homerack
+            containers:
+                - name: t3code
+                  image: node:22-bookworm-slim
+                  command: ["bash", "-c"]
+                  args:
+                    - |
+                      set -euo pipefail
+                      apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+                        git curl ca-certificates openssh-client ripgrep jq python3 unzip \
+                        && rm -rf /var/lib/apt/lists/*
+                      mkdir -p /data/home/.local/bin /data/home/.t3 /data/npm /data/workspace
+                      for d in /data /data/home /data/home/.local /data/home/.local/bin /data/home/.t3 /data/npm /data/workspace; do
+                        if [ "$(stat -c %u "$d")" != "1000" ]; then
+                          chown 1000:1000 "$d"
+                        fi
+                      done
+                      exec setpriv --reuid=1000 --regid=1000 --init-groups bash -lc '
+                        set -euo pipefail
+                        if [ ! -x /data/home/.local/bin/t3 ]; then
+                          curl -fsSL https://t3.codes/install.sh | sh
+                        fi
+                        cd /data/workspace
+                        exec /data/home/.local/bin/t3 serve --host 0.0.0.0 --port 3773
+                      '
+                  env:
+                    - name: HOME
+                      value: /data/home
+                    - name: T3CODE_HOME
+                      value: /data/home/.t3
+                    - name: T3CODE_PORT
+                      value: "3773"
+                    - name: T3CODE_INSTALL_BIN_DIR
+                      value: /data/home/.local/bin
+                    - name: NPM_CONFIG_PREFIX
+                      value: /data/npm
+                    - name: PATH
+                      value: /data/home/.local/bin:/data/npm/bin:/usr/local/bin:/usr/bin:/bin
+                    - name: TZ
+                      value: Asia/Kolkata
+                    - name: DO_NOT_TRACK
+                      value: "1"
+                    - name: T3CODE_TELEMETRY_TIER
+                      value: "off"
+                    - name: T3CODE_TELEMETRY_ENABLED
+                      value: "false"
+                    - name: T3CODE_SERVER_BROWSER_SANDBOX
+                      value: "0"
+                    - name: T3CODE_CODEX_PROBE_TIMEOUT_MS
+                      value: "60000"
+                    - name: T3CODE_CLAUDE_PROBE_TIMEOUT_MS
+                      value: "60000"
+                    - name: T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS
+                      value: "60000"
+                    - name: T3CODE_COPILOT_PROBE_TIMEOUT_MS
+                      value: "60000"
+                    # Points agents/MCP configs at the standalone Chrome CDP pod on homerack's Tailscale IP.
+                    - name: CHROME_CDP_URL
+                      value: http://${HOMERACK_TS_IP}:9222
+                  ports:
+                    - containerPort: 3773
+                      name: http
+                  startupProbe:
+                    tcpSocket:
+                        port: 3773
+                    periodSeconds: 10
+                    failureThreshold: 30
+                  readinessProbe:
+                    tcpSocket:
+                        port: 3773
+                    periodSeconds: 10
+                  resources:
+                    requests:
+                        cpu: 200m
+                        memory: 512Mi
+                    limits:
+                        memory: 4Gi
+                  volumeMounts:
+                    - name: data
+                      mountPath: /data
+            volumes:
+                - name: data
+                  persistentVolumeClaim:
+                    claimName: t3code-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: t3code
+    namespace: default
+spec:
+    ports:
+        - port: 3773
+          targetPort: 3773
+          name: http
+    selector:
+        app: t3code
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+    name: t3code
+    namespace: default
+spec:
+    parentRefs:
+        - name: homerack-gateway
+          namespace: default
+          sectionName: https-wildcard
+    hostnames:
+        - t3.${DOMAIN}
+    rules:
+        - backendRefs:
+            - name: t3code
+              port: 3773
+          # WebSocket connections stay open for the entire session
+          timeouts:
+            request: 0s
